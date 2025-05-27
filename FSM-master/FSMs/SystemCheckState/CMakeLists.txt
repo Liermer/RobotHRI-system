@@ -1,0 +1,6 @@
+include_directories(.)
+include_directories(${FSM_BASE_DIR})
+include_directories(..)
+aux_source_directory(. DIR_SRCS_SYSTEM_CHECK_STATE)
+add_library(SystemCheckState ${DIR_SRCS_SYSTEM_CHECK_STATE})
+#target_link_libraries()

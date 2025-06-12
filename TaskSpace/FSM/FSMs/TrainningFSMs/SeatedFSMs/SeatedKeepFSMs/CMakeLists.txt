@@ -1,0 +1,6 @@
+include_directories(.)
+include_directories(${FSM_BASE_DIR})
+include_directories(..)
+aux_source_directory(. DIR_SRCS_Seated_Keep_FSMS)
+add_library(SeatedKeepFSMs ${DIR_SRCS_Seated_Keep_FSMS})
+#target_link_libraries(SeatedKeepFSMs)

@@ -1,0 +1,6 @@
+include_directories(.)
+include_directories(${FSM_BASE_DIR})
+include_directories(..)
+aux_source_directory(. DIR_SRCS_SYSTEM_READY_STATE)
+add_library(SystemReadyState ${DIR_SRCS_SYSTEM_READY_STATE})
+#target_link_libraries()

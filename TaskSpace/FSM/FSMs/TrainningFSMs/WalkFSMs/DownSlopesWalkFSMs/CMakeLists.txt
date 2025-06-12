@@ -1,0 +1,6 @@
+include_directories(.)
+include_directories(${FSM_BASE_DIR})
+include_directories(..)
+aux_source_directory(. DIR_SRCS_DOWNSLOPES_WALK_FSMS)
+add_library(DownSlopesWalkFSMs ${DIR_SRCS_DOWNSLOPES_WALK_FSMS})
+#target_link_libraries(DownSlopesWalkFSMs)

@@ -116,6 +116,7 @@
         "__tree": "cpp",
         "eigenvalues": "cpp",
         "numericaldiff": "cpp",
-        "filesystem": "cpp"
+        "filesystem": "cpp",
+        "__node_handle": "cpp"
     }
 }

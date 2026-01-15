@@ -2,12 +2,14 @@
   <include file="exoskeleton.xml" />
   <!-- <include file="scene_board.xml" />  -->
   <!-- <include file="curve.xml" /> -->
+
   <include file="slope_up_4.xml" />
-  <include file="plane1.xml" /> 
+  <!-- <include file="plane1.xml" /> 
   <include file="slope_down_4.xml" /> 
   <include file="stair_up_varable.xml" /> 
   <include file="plane2.xml" /> 
-  <include file="stair_down_varable.xml" /> 
+  <include file="stair_down_varable.xml" />  -->
+
   <!-- <include file="slope_up_8.xml" /> 
   <include file="plane3.xml" />   
   <include file="stone1.xml" /> 

@@ -55,6 +55,12 @@ public:
     Eigen::MatrixXd hip_swing_joint_angles;
     Eigen::MatrixXd knee_swing_joint_angles;
     Eigen::MatrixXd ankle_swing_joint_angles;
+    Eigen::MatrixXd last_step_hip_support_joint_angles;
+    Eigen::MatrixXd last_step_knee_support_joint_angles;
+    Eigen::MatrixXd last_step_ankle_support_joint_angles;
+    Eigen::MatrixXd last_step_hip_swing_joint_angles;
+    Eigen::MatrixXd last_step_knee_swing_joint_angles;
+    Eigen::MatrixXd last_step_ankle_swing_joint_angles;
     
 private:
     std::string csvPath_;

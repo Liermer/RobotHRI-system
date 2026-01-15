@@ -1,7 +1,7 @@
 #include "os_include.hpp"
 #include "task_manager.hpp"
 #include "perception.hpp"
-
+#include "motor_connection.hpp"
 #include <GLFW/glfw3.h>
 #include <iostream>
 #include <unordered_map>
@@ -24,9 +24,14 @@ void* mujoco_perception_thread(void* arg) {
     return NULL;
 }
 
+void* motor_control_thread(void* arg) {
+    motor_control();
+    return NULL;
+}
+
 int main()
 {   
-    pthread_t os_scheduler_tid, mujoco_perception_tid;
+    pthread_t os_scheduler_tid, mujoco_perception_tid, motor_control_tid;
 
     initialTaskManager();
     
@@ -36,8 +41,13 @@ int main()
         return 1;
     }
 
-    if (pthread_create(&mujoco_perception_tid, NULL, mujoco_perception_thread, NULL) != 0) {
-        perror("创建 mujoco_perception 线程失败");
+    // if (pthread_create(&mujoco_perception_tid, NULL, mujoco_perception_thread, NULL) != 0) {
+    //     perror("创建 mujoco_perception 线程失败");
+    //     return 1;
+    // }
+
+    if (pthread_create(&motor_control_tid, NULL, motor_control_thread, NULL) != 0) {
+        perror("创建 motor_control 线程失败");
         return 1;
     }
 

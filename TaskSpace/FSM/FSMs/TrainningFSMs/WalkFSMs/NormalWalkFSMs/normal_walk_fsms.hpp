@@ -1,7 +1,8 @@
 #ifndef __NORMAL_WALK_FSMS_H__
 #define __NORMAL_WALK_FSMS_H__
 
-#include "mujoco_shared.hpp"
+// #include "mujoco_shared.hpp"
+#include "motor_connection.hpp"
 #include <Eigen/Dense>
 #include <string>
 #include <vector>

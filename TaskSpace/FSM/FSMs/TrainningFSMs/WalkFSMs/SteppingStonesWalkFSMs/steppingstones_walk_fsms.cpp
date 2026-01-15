@@ -2,7 +2,9 @@
 #include "FSM.hpp"
 #include "walk_fsms.hpp"
 #include "steppingstones_walk_fsms.hpp"
-#include "mujoco_shared.hpp"
+#include <iostream>
+// #include "mujoco_shared.hpp"
+#include "../../../../../../ExecutiveSpace/motor_connection.hpp"
 
 FSMState g_steppingstones_walk_state = {0};
 FSM g_steppingstones_walk_fsms = {0};
@@ -29,7 +31,7 @@ void exitSteppingStonesWalkState(void)
 unsigned int checkConditonOfSteppingStonesWalkState(void)
 {
     printf("checking condition of steppingstones walk state...\n");
-    UserMode mode = MujocoShared::getUserMode();
+    UserMode mode = static_cast<UserMode>(g_user_mode.load());
     switch (mode) {
         case UserMode::NORMAL_WALK:
             return WALK_FSM_ID_NORMAL_WALK;

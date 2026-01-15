@@ -6,4 +6,4 @@ include_directories(..)
 
 aux_source_directory(. DIR_SRCS_DOUBLE_STANCE_FSMS)
 add_library(DoubleStanceFSMs ${DIR_SRCS_DOUBLE_STANCE_FSMS})
-target_link_libraries(DoubleStanceFSMs stair_perception CSV2Eigen)
+target_link_libraries(DoubleStanceFSMs stair_perception motor CSV2Eigen)

@@ -1,5 +1,0 @@
-include_directories(.)
-include_directories(${FSM_BASE_DIR})
-aux_source_directory(. DIR_SRCS_SYSTEM_FAILED_STATE)
-add_library(SystemFailedState ${DIR_SRCS_SYSTEM_FAILED_STATE})
-#target_link_libraries()

@@ -1,6 +1,0 @@
-include_directories(.)
-include_directories(${FSM_BASE_DIR})
-include_directories(..)
-aux_source_directory(. DIR_SRCS_SITTING_DOWN_STATE)
-add_library(SittingDownState ${DIR_SRCS_SITTING_DOWN_STATE})
-#target_link_libraries()

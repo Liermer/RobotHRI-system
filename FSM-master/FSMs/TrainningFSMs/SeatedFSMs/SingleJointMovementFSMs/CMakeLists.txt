@@ -1,6 +1,0 @@
-include_directories(.)
-include_directories(${FSM_BASE_DIR})
-include_directories(..)
-aux_source_directory(. DIR_SRCS_SINGLE_JOINT_MOVEMENT_FSMS)
-add_library(SingleJointMovementFSMs ${DIR_SRCS_SINGLE_JOINT_MOVEMENT_FSMS})
-#target_link_libraries(SingleJointMovementFSMs)

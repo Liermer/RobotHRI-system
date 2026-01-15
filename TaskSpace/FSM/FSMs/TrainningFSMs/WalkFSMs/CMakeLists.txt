@@ -25,4 +25,4 @@ add_subdirectory(SteppingStonesWalkFSMs)
 
 aux_source_directory(. DIR_SRCS_WALK_FSMS)
 add_library(WalkFSMs ${DIR_SRCS_WALK_FSMS})
-target_link_libraries(WalkFSMs NormalWalkFSMs DoubleStanceFSMs UpStairsWalkFSMs DownStairsWalkFSMs UpSlopesWalkFSMs DownSlopesWalkFSMs SteppingStonesWalkFSMs)
+target_link_libraries(WalkFSMs NormalWalkFSMs DoubleStanceFSMs UpStairsWalkFSMs DownStairsWalkFSMs UpSlopesWalkFSMs DownSlopesWalkFSMs SteppingStonesWalkFSMs stair_perception CSV2Eigen)

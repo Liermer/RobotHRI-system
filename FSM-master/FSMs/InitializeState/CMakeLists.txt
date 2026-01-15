@@ -1,6 +1,0 @@
-include_directories(.)
-include_directories(${FSM_BASE_DIR})
-include_directories(..)
-aux_source_directory(. DIR_SRCS_INITIALIZE_STATE)
-add_library(InitializeState ${DIR_SRCS_INITIALIZE_STATE})
-#target_link_libraries()

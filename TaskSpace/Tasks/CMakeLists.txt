@@ -1,5 +1,7 @@
 add_subdirectory(TaskFSMs)
 
+# file(GLOB SOURCES "*.cpp")
+
 include_directories(.)
 include_directories(${OS_DIR})
 include_directories(TaskFSMs)

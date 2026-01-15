@@ -1,6 +1,0 @@
-include_directories(.)
-include_directories(${FSM_BASE_DIR})
-include_directories(..)
-aux_source_directory(. DIR_SRCS_MIRROR_WALK_FSMS)
-add_library(MirrorWalkFSMs ${DIR_SRCS_MIRROR_WALK_FSMS})
-#target_link_libraries(MirrorWalkFSMs)

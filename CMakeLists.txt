@@ -1,38 +1,37 @@
 project(RobotHRI)
-cmake_minimum_required(VERSION 2.8 FATAL_ERROR)
-# cmake_minimum_required(VERSION 3.10...3.22)
+# cmake_minimum_required(VERSION 2.8 FATAL_ERROR)
+cmake_minimum_required(VERSION 3.10)
 
-# SET(CMAKE_BUILD_TYPE "Debug")
-# SET(CMAKE_CXX_FLAGS_DEBUG "$ENV{CXXFLAGS} -O0 -Wall -g2 -ggdb -fPIC -lpthread")
-# SET(CMAKE_CXX_FLAGS_RELEASE "$ENV{CXXFLAGS} -O0 -Wall -fPIC")
-# set(CMAKE_SYSTEM_NAME Linux)
-# SET(CMAKE_SYSTEM_PROCESSOR arm)
+# set(CMAKE_CXX_STANDARD 11)
+# set(CMAKE_CXX_STANDARD_REQUIRED ON)
+# 强制用 C++17 标准编译
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)  # 禁用编译器特有扩展（比如GNU的非标准语法）
 
-# set(CMAKE_C_COMPILER_WORKS TRUE)
-# SET(CMAKE_CXX_COMPILER_WORKS TRUE)
-# SET(TOOLCHAIN_DIR "/home/zxh/tool/esm6800/sysroots/x86_64-pokysdk-linux/usr/bin/arm-emtronix-linux-gnueabi")
-# SET(CMAKE_C_COMPILER ${TOOLCHAIN_DIR}/arm-emtronix-linux-gnueabi-gcc)
-# SET(CMAKE_CXX_COMPILER ${TOOLCHAIN_DIR}/arm-emtronix-linux-gnueabi-g++)
-
+set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Wall -Wextra -O3")
 
 SET(OS_DIR ${PROJECT_SOURCE_DIR}/TaskSpace/OS)
 SET(FSM_DIR ${PROJECT_SOURCE_DIR}/TaskSpace/FSM)
 SET(TASKS_DIR ${PROJECT_SOURCE_DIR}/TaskSpace/Tasks)
-SET(TASK_TCP_DIR ${PROJECT_SOURCE_DIR}/TaskSpace/Tasks/TaskTCP)
-
+SET(MUJOCO_RGBD ${PROJECT_SOURCE_DIR}/mujoco_RGBD)
 
 include_directories(TaskSpace/OS)
 add_subdirectory(TaskSpace/OS)
-
 include_directories(TaskSpace/Tasks)
 add_subdirectory(TaskSpace/Tasks)
-
 include_directories(TaskSpace/FSM)
 add_subdirectory(TaskSpace/FSM)
+include_directories(${MUJOCO_RGBD}/include)
+add_subdirectory(${MUJOCO_RGBD})
+add_subdirectory(${CMAKE_SOURCE_DIR}/thirdparty/Mujoco/)
 
-aux_source_directory(InteractiveSpace DIR_SRCS_MAIN)
+link_directories(${CMAKE_SOURCE_DIR}/thirdparty/Mujoco/mujoco/lib)
 
-add_executable(robotHRI ${DIR_SRCS_MAIN})
-target_link_libraries(robotHRI OS Tasks FSM)
+# aux_source_directory(InteractiveSpace DIR_SRCS_MAIN)
+
+# add_executable(robotHRI ${DIR_SRCS_MAIN})
+add_executable(robotHRI InteractiveSpace/main.cpp)
+target_link_libraries(robotHRI FSM stair_perception pthread OS Tasks dl m GL glfw ${OPENGL_LIBRARIES} ${GLFW_LIBRARIES} ${PCL_LIBRARIES})
 
 

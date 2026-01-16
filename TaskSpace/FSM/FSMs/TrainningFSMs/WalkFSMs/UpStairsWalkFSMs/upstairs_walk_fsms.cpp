@@ -5,11 +5,20 @@
 #include <iostream>
 #include "motor_connection.hpp" 
 #include <Eigen/Dense>
+#include <filesystem>
+#include <string>
 
 FSMState g_upstairs_walk_state = {0};
 FSM g_upstairs_walk_fsms = {0};
 
-CSV2Eigen::DataProcessor upstairs_walk_dataProcessor("/home/zxh/zxh/RobotHRI-system/TaskSpace/FSM/FSMs/TrainningFSMs/WalkFSMs/UpStairsWalkFSMs/upstairs_walk_joint_data/");
+static std::string this_dir() {
+    namespace fs = std::filesystem;
+    return fs::path(__FILE__).parent_path().string();
+}
+
+CSV2Eigen::DataProcessor upstairs_walk_dataProcessor(
+    (std::filesystem::path(this_dir()) / "upstairs_walk_joint_data").string() + "/"
+);
 
 bool is_upstairs_walk_first_step = true; 
 bool upstairs_walk_left_leg_swing = 0;

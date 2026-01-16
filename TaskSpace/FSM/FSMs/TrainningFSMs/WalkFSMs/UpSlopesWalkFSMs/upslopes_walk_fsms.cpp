@@ -6,12 +6,20 @@
 #include <iostream>
 #include "../../CSV2Eigen/CSV2Eigen.hpp"
 #include <Eigen/Dense>
+#include <filesystem>
+#include <string>
 
 FSMState g_upslopes_walk_state = {0};
 FSM g_upslopes_walk_fsms = {0};
 
-CSV2Eigen::DataProcessor upslopes_walk_dataProcessor("/home/zxh/zxh/RobotHRI-system/TaskSpace/FSM/FSMs/TrainningFSMs/WalkFSMs/UpSlopesWalkFSMs/upslopes_walk_joint_data/");
+static std::string this_dir() {
+    namespace fs = std::filesystem;
+    return fs::path(__FILE__).parent_path().string();
+}
 
+CSV2Eigen::DataProcessor upslopes_walk_dataProcessor(
+    (std::filesystem::path(this_dir()) / "upslopes_walk_joint_data").string() + "/"
+);
 bool is_upslopes_walk_first_step = true; 
 bool upslopes_walk_left_leg_swing = 0;
 

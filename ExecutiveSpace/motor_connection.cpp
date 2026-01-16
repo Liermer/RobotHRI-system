@@ -15,6 +15,8 @@
 #include <sched.h>   
 #include <iostream>
 #include <iomanip>
+#include <errno.h>
+#include <limits.h>
 #include "config.h"
 #include "ethercat.h"
 #include "motor_control.hpp"
@@ -25,7 +27,7 @@
 
 // === 配置宏 ===
 #ifndef CSV_PATH_OUT
-#define CSV_PATH_OUT "/tmp/motor_log_"
+#define CSV_PATH_OUT "output/motor_log"
 #endif
 #ifndef CSV_ZERO_CHECK_CNT
 #define CSV_ZERO_CHECK_CNT 10
@@ -241,19 +243,83 @@ void print_mode_switch(const char* mode_name, int mode_id) {
     printf(ANSI_CLEAR_LINE ANSI_GREEN ">>> [MODE] %s\n" ANSI_RESET, mode_name);
 }
 
-void MotorSlow(float *rec , float target , float slow_Inc) {
+void MotorSlow(float *rec , float target , float slow_Inc)
+{
+  if(fabs(*rec) - fabs(target) < 0);
+  if(fabs(*rec) - fabs(target) > 0);
+    
   if(fabs(*rec - target) < slow_Inc) *rec = target;
-  else { if((*rec) > target) (*rec) -= slow_Inc; if((*rec) < target) (*rec) += slow_Inc; }
+  else {
+    if((*rec) > target) (*rec) -= slow_Inc;
+    if((*rec) < target) (*rec) += slow_Inc;
+  }
+}
+
+
+static int file_exists(const char *p) {
+    return access(p, F_OK) == 0;
+}
+
+static void ensure_dir(const char *dir) {
+    if (mkdir(dir, 0755) != 0 && errno != EEXIST) {
+        perror("mkdir");
+    }
+}
+
+// 从 exe 所在目录向上最多找 6 层，找 CMakeLists.txt 作为工程根目录
+static int find_project_root(char *out, size_t n) {
+    char exe[PATH_MAX];
+    ssize_t len = readlink("/proc/self/exe", exe, sizeof(exe) - 1);
+    if (len <= 0) return -1;
+    exe[len] = '\0';
+
+    // 取 exe 的目录
+    char dir[PATH_MAX];
+    strncpy(dir, exe, sizeof(dir));
+    dir[sizeof(dir) - 1] = '\0';
+    char *slash = strrchr(dir, '/');
+    if (!slash) return -1;
+    *slash = '\0';
+
+    for (int i = 0; i < 6; i++) {
+        char cmk[PATH_MAX];
+        snprintf(cmk, sizeof(cmk), "%s/CMakeLists.txt", dir);
+        if (file_exists(cmk)) {
+            strncpy(out, dir, n);
+            out[n - 1] = '\0';
+            return 0;
+        }
+        // 向上一级
+        char *s = strrchr(dir, '/');
+        if (!s) break;
+        if (s == dir) { // 到根了
+            dir[1] = '\0';
+        } else {
+            *s = '\0';
+        }
+    }
+    return -1;
 }
 
 static void build_log_filename(char *dst, size_t n) {
     time_t now = time(NULL);
     struct tm tm_now;
     localtime_r(&now, &tm_now);
-    strftime(dst, n, "%Y%m%d_%H%M%S", &tm_now);
-    char tmp[128];
-    snprintf(tmp, sizeof tmp, "%s_%s.csv", CSV_PATH_OUT, dst);
-    strncpy(dst, tmp, n);
+
+    char ts[32];
+    strftime(ts, sizeof(ts), "%Y%m%d_%H%M%S", &tm_now);
+
+    char root[PATH_MAX];
+    if (find_project_root(root, sizeof(root)) == 0) {
+        char outdir[PATH_MAX];
+        snprintf(outdir, sizeof(outdir), "%s/output", root);
+        ensure_dir(outdir);
+        snprintf(dst, n, "%s/output/motor_log_%s.csv", root, ts);
+    } else {
+        // 找不到工程根目录就退化到当前目录下 output/
+        ensure_dir("output");
+        snprintf(dst, n, "output/motor_log_%s.csv", ts);
+    }
 }
 
 // ****************** 初始化 ******************
@@ -275,65 +341,53 @@ void motor_control_init()
     char log_path[256];
     build_log_filename(log_path, sizeof log_path);
     log_file = fopen(log_path, "w");
-    if (log_file) { fprintf(log_file, "elapsed_ms,lh,lk,la,rh,rk,ra,cmd\n"); fflush(log_file); }
+    if (log_file) { fprintf(log_file,
+        "elapsed_ms,cmd_lh,cmd_lk,cmd_la,cmd_rh,cmd_rk,cmd_ra,"
+        "act_lh,act_lk,act_la,act_rh,act_rk,act_ra,send_command\n"); fflush(log_file); }
 
     
     // ============================================
     // 【核心修复】安全预热，绝对不发 0 位置指令
     // ============================================
     printf("Wait Data (2s)...\n");
-    for(int i=0; i<200; i++) { 
-        for (int retry = 0; retry < 50; ++retry) {
-            EtherCAT_Motor_get();
-            ec_send_processdata();
-            ec_receive_processdata(EC_TIMEOUTRET);
-            EtherCAT_Data_Get();
-        }
-        int wkc = ec_receive_processdata(EC_TIMEOUTRET);
-        if (wkc >= ec_group[0].outputsWKC) {    
-            // 只要读到数据，立刻跳出，此时还没给电机发过任何运动指令
-            // === 【修改】遍历检测所有 6 个关节 ===
-            bool data_valid = false;
-            
-            // 检查前 6 个电机
-            // 注意：这里假设 ec_slavecount >= 1，且数据都在 rv_motor_msg 0~5 中
-            for (int m = 0; m < 6; m++) {
-                // 只要任意一个关节读数 > 0.001 (约0.05度)，就认为数据有效
-                if (fabs(rv_motor_msg[m].angle_actual_rad) > 0.001f) {
-                    data_valid = true;
-                    // 打印出来是哪个关节有数了，方便调试
-                    printf("Detected valid data on Motor ID %d: %.4f\n", 
-                           rv_motor_msg[m].motor_id, rv_motor_msg[m].angle_actual_rad);
-                    break;
-                }
-            }
-
-            if (data_valid) {
-                break; // 跳出等待循环
-            }
-        }
-        usleep(10000); 
+    for (int retry = 0; retry < 50; retry++) {
+        EtherCAT_Motor_get();
+        ec_send_processdata();
+        ec_receive_processdata(EC_TIMEOUTRET);
+        EtherCAT_Data_Get();
     }
+    // for(int i=0; i<200; i++) { 
+    //     for (int retry = 0; retry < 50; retry++) {
+    //         EtherCAT_Motor_get();
+    //         ec_send_processdata();
+    //         ec_receive_processdata(EC_TIMEOUTRET);
+    //         EtherCAT_Data_Get();
+    //     }
+    //     int wkc = ec_receive_processdata(EC_TIMEOUTRET);
+    //     if (wkc >= ec_group[0].outputsWKC) {    
+    //         // 只要读到数据，立刻跳出，此时还没给电机发过任何运动指令
+    //         // === 【修改】遍历检测所有 6 个关节 ===
+    //         bool data_valid = false;
+            
+    //         // 检查前 6 个电机
+    //         // 注意：这里假设 ec_slavecount >= 1，且数据都在 rv_motor_msg 0~5 中
+    //         for (int m = 0; m < 6; m++) {
+    //             // 只要任意一个关节读数 > 0.001 (约0.05度)，就认为数据有效
+    //             if (fabs(rv_motor_msg[m].angle_actual_rad) > 0.001f) {
+    //                 data_valid = true;
+    //                 // 打印出来是哪个关节有数了，方便调试
+    //                 printf("Detected valid data on Motor ID %d: %.4f\n", 
+    //                        rv_motor_msg[m].motor_id, rv_motor_msg[m].angle_actual_rad);
+    //                 break;
+    //             }
+    //         }
 
-    // 1. 此时我们拿到了真实的 angle_actual_rad (比如 30度)
-    // 2. 这里的赋值把 g_target 设置为了 30度
-    g_target_hip_left   = rv_motor_msg[0].angle_actual_float / 57.3f;
-    g_target_knee_left  = rv_motor_msg[1].angle_actual_float / 57.3f;
-    g_target_ankle_left = rv_motor_msg[2].angle_actual_float / 57.3f;
-    g_target_hip_right  = rv_motor_msg[3].angle_actual_float / 57.3f;
-    g_target_knee_right = rv_motor_msg[4].angle_actual_float / 57.3f;
-    g_target_ankle_right= rv_motor_msg[5].angle_actual_float / 57.3f;
-
-    // 3. 将 g_last 也设为 30度
-    g_last_hip_left = g_target_hip_left;
-    g_last_knee_left = g_target_knee_left;
-    g_last_ankle_left = g_target_ankle_left;
-    g_last_hip_right = g_target_hip_right;
-    g_last_knee_right = g_target_knee_right;
-    g_last_ankle_right = g_target_ankle_right;
-
-    printf(ANSI_YELLOW "Init Rad: HipL:%.3f AnkL:%.3f\n" ANSI_RESET, 
-           g_target_hip_left, g_target_ankle_left);
+    //         if (data_valid) {
+    //             break; // 跳出等待循环
+    //         }
+    //     }
+    //     usleep(10000); 
+    // }
 
     // 4. 启动线程
     // 线程启动后的第一次循环，会发送 g_target (30度)
@@ -364,14 +418,32 @@ void motor_control()
 
         // === 归零逻辑 ===
         if (!zero_set_completed && !zero_set_started) {
-            if (fabs(g_target_hip_left) > 0.02f || fabs(g_target_knee_left) > 0.02f || fabs(g_target_ankle_left) > 0.02f ||
-            fabs(g_target_hip_right) > 0.02f || fabs(g_target_knee_right) > 0.02f || fabs(g_target_ankle_right) > 0.02f) {
-                printf(ANSI_CLEAR_LINE ANSI_BLUE ">>> Zeroing...\r\n" ANSI_RESET);
-                zero_set_started = true;
-            } else {
-                zero_set_completed = true;
-                printf(ANSI_CLEAR_LINE ANSI_GREEN ">>> Already Zero.\r\n" ANSI_RESET);
-            }
+            pthread_mutex_lock(&data_mutex);
+            g_target_hip_left   = rv_motor_msg[0].angle_actual_float / 57.3f;
+            g_target_knee_left  = rv_motor_msg[1].angle_actual_float / 57.3f;
+            g_target_ankle_left = rv_motor_msg[2].angle_actual_float / 57.3f;
+            g_target_hip_right  = -rv_motor_msg[3].angle_actual_float / 57.3f;
+            g_target_knee_right = -rv_motor_msg[4].angle_actual_float / 57.3f;
+            g_target_ankle_right= -rv_motor_msg[5].angle_actual_float / 57.3f;
+
+            // 3. 将 g_last 也设为 30度
+            g_last_hip_left = g_target_hip_left;
+            g_last_knee_left = g_target_knee_left;
+            g_last_ankle_left = g_target_ankle_left;
+            g_last_hip_right = g_target_hip_right;
+            g_last_knee_right = g_target_knee_right;
+            g_last_ankle_right = g_target_ankle_right;
+            zero_set_started = true;
+
+            pthread_mutex_unlock(&data_mutex);
+
+            float hl, kl, al, hr, kr, ar;
+            pthread_mutex_lock(&data_mutex);
+            hl = g_target_hip_left;  kl = g_target_knee_left;  al = g_target_ankle_left;
+            hr = g_target_hip_right; kr = g_target_knee_right; ar = g_target_ankle_right;
+            pthread_mutex_unlock(&data_mutex);
+
+            printf(ANSI_YELLOW "Init Rad: AnkR:%.3f AnkL:%.3f\n" ANSI_RESET, al, ar);
         }
         
         if (zero_set_started && !zero_set_completed) {
@@ -391,10 +463,11 @@ void motor_control()
             g_last_knee_right = g_target_knee_right;
             g_last_ankle_right = g_target_ankle_right;
 
-            float total_err = fabsf(g_target_hip_left) + fabsf(g_target_knee_left) + fabsf(g_target_ankle_left);
+            float total_err_left = fabsf(g_target_hip_left) + fabsf(g_target_knee_left) + fabsf(g_target_ankle_left);
+            float total_err_right = fabsf(g_target_ankle_right) + fabsf(g_target_knee_right) + fabsf(g_target_hip_right);
             pthread_mutex_unlock(&data_mutex);
             
-            if (total_err < 0.05f) {
+            if (total_err_left < 0.05f && total_err_right < 0.05f) {
                 zero_set_completed = true;
                 printf(ANSI_CLEAR_LINE ANSI_GREEN ">>> Zero Done!\r\n" ANSI_RESET);
             }

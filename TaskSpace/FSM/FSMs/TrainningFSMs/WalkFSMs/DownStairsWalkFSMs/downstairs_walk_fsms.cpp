@@ -6,11 +6,20 @@
 #include "motor_connection.hpp" // 【关键】确保包含
 #include <iostream>
 #include <Eigen/Dense>
+#include <filesystem>
+#include <string>
 
 FSMState g_downstairs_walk_state = {0};
 FSM g_downstairs_walk_fsms = {0};
 
-CSV2Eigen::DataProcessor downstairs_walk_dataProcessor("/home/zxh/zxh/RobotHRI-system/TaskSpace/FSM/FSMs/TrainningFSMs/WalkFSMs/DownStairsWalkFSMs/downstairs_walk_joint_data/");
+static std::string this_dir() {
+    namespace fs = std::filesystem;
+    return fs::path(__FILE__).parent_path().string();
+}
+
+CSV2Eigen::DataProcessor downstairs_walk_dataProcessor(
+    (std::filesystem::path(this_dir()) / "downstairs_walk_joint_data").string() + "/"
+);
 
 bool is_downstairs_walk_first_step = true; 
 bool downstairs_walk_left_leg_swing = 0;

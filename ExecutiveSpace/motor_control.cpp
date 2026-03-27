@@ -640,7 +640,9 @@ void RV_can_data_repack(EtherCAT_Msg *RxMessage, uint8_t comm_mode, uint8_t slav
                 cur_int = (RxMessage->motor[i].data[4] & 0x0F) << 8 | RxMessage->motor[i].data[5];
 
                 rv_motor_msg[motor_id_t].angle_actual_rad = ops_uint_to_float(pos_int, POS_MIN, POS_MAX, 16);
+                rv_motor_msg[motor_id_t].angle_actual_float = rv_motor_msg[motor_id_t].angle_actual_rad * 57.3f;
                 rv_motor_msg[motor_id_t].speed_actual_rad = ops_uint_to_float(spd_int, SPD_MIN, SPD_MAX, 12);
+                rv_motor_msg[motor_id_t].speed_actual_float = rv_motor_msg[motor_id_t].speed_actual_rad * 57.3f;
                 rv_motor_msg[motor_id_t].current_actual_float = ops_uint_to_float(cur_int, I_MIN, I_MAX, 12);
                 rv_motor_msg[motor_id_t].temperature = (RxMessage->motor[i].data[6] - 50) / 2;
             }
@@ -651,6 +653,7 @@ void RV_can_data_repack(EtherCAT_Msg *RxMessage, uint8_t comm_mode, uint8_t slav
                 rv_type_convert.buf[2] = RxMessage->motor[i].data[2];
                 rv_type_convert.buf[3] = RxMessage->motor[i].data[1];
                 rv_motor_msg[motor_id_t].angle_actual_float = rv_type_convert.to_float;
+                rv_motor_msg[motor_id_t].angle_actual_rad = rv_motor_msg[motor_id_t].angle_actual_float / 57.3f;
                 rv_motor_msg[motor_id_t].current_actual_int = RxMessage->motor[i].data[5] << 8 | RxMessage->motor[i].data[6];
                 rv_motor_msg[motor_id_t].temperature = (RxMessage->motor[i].data[7] - 50) / 2;
                 rv_motor_msg[motor_id_t].current_actual_float = rv_motor_msg[motor_id_t].current_actual_int / 100.0f;
@@ -662,6 +665,7 @@ void RV_can_data_repack(EtherCAT_Msg *RxMessage, uint8_t comm_mode, uint8_t slav
                 rv_type_convert.buf[2] = RxMessage->motor[i].data[2];
                 rv_type_convert.buf[3] = RxMessage->motor[i].data[1];
                 rv_motor_msg[motor_id_t].speed_actual_float = rv_type_convert.to_float;
+                rv_motor_msg[motor_id_t].speed_actual_rad = rv_motor_msg[motor_id_t].speed_actual_float / 57.3f;
                 rv_motor_msg[motor_id_t].current_actual_int = RxMessage->motor[i].data[5] << 8 | RxMessage->motor[i].data[6];
                 rv_motor_msg[motor_id_t].temperature = (RxMessage->motor[i].data[7] - 50) / 2;
                 rv_motor_msg[motor_id_t].current_actual_float = rv_motor_msg[motor_id_t].current_actual_int / 100.0f;
